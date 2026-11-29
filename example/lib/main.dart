@@ -1,8 +1,6 @@
-// Flutter imports:
-import 'package:flutter/material.dart';
-
 // Package imports:
 import 'package:flutter_scroll_shadow/flutter_scroll_shadow.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const MyApp());
 
@@ -11,10 +9,10 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'ScrollShadow Example',
-        theme: ThemeData(primarySwatch: Colors.blue),
-        home: const MyHomePage(),
-      );
+    title: 'ScrollShadow Example',
+    theme: ThemeData(primarySwatch: Colors.blue),
+    home: const MyHomePage(),
+  );
 }
 
 class MyHomePage extends StatefulWidget {
@@ -27,48 +25,48 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            '   Vertical                    |                    Horizontal',
+    appBar: AppBar(
+      title: const Text(
+        '   Vertical                    |                    Horizontal',
+      ),
+      centerTitle: true,
+    ),
+    body: Row(
+      children: [
+        // Vertically-scrolling child
+        Expanded(
+          child: ScrollShadow(
+            color: Colors.grey,
+            child: ListView(
+              scrollDirection: Axis.vertical,
+              children: List.generate(
+                15,
+                (index) => ListTile(title: Text('Element $index')),
+              ),
+            ),
           ),
-          centerTitle: true,
         ),
-        body: Row(
-          children: [
-            // Vertically-scrolling child
-            Expanded(
-              child: ScrollShadow(
-                color: Colors.grey,
-                child: ListView(
-                  scrollDirection: Axis.vertical,
-                  children: List.generate(
-                    15,
-                    (index) => ListTile(title: Text('Element $index')),
-                  ),
-                ),
-              ),
-            ),
 
-            // Horizontally-scrolling child
-            Expanded(
-              child: ScrollShadow(
-                color: Colors.grey,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: List.generate(
-                    5,
-                    (index) => SizedBox(
-                      width: 100,
-                      child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text('Element $index'),
-                      ),
-                    ),
+        // Horizontally-scrolling child
+        Expanded(
+          child: ScrollShadow(
+            color: Colors.grey,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: List.generate(
+                5,
+                (index) => SizedBox(
+                  width: 100,
+                  child: RotatedBox(
+                    quarterTurns: 1,
+                    child: Text('Element $index'),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }

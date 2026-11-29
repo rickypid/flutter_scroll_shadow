@@ -1,7 +1,7 @@
 /// [ScrollShadow] class
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps a scrollable child in `ScrollShadow`s.
 class ScrollShadow extends StatefulWidget {
@@ -61,20 +61,20 @@ class ScrollShadow extends StatefulWidget {
 class _ScrollShadowState extends State<ScrollShadow> {
   bool get reachedStart => _reachedStart;
 
-  set reachedStart(final bool value) {
+  set reachedStart(bool value) {
     if (_reachedStart == value) return;
     setState(() => _reachedStart = value);
   }
 
   bool get reachedEnd => _reachedEnd;
 
-  set reachedEnd(final bool value) {
+  set reachedEnd(bool value) {
     if (_reachedEnd == value) return;
     setState(() => _reachedEnd = value);
   }
 
   @override
-  Widget build(final BuildContext context) {
+  Widget build(BuildContext context) {
     LinearGradient? startGradient, endGradient;
     switch (_axis) {
       case null:
@@ -125,13 +125,13 @@ class _ScrollShadowState extends State<ScrollShadow> {
             child: widget.child,
           ),
         ),
-        if (startShadow != null) startShadow,
-        if (endShadow != null) endShadow,
+        ?startShadow,
+        ?endShadow,
       ],
     );
   }
 
-  Widget? _getShadow(final LinearGradient? gradient) => gradient == null
+  Widget? _getShadow(LinearGradient? gradient) => gradient == null
       ? null
       : Container(
           width: widget.size,
@@ -139,24 +139,19 @@ class _ScrollShadowState extends State<ScrollShadow> {
           decoration: BoxDecoration(gradient: gradient),
         );
 
-  Widget? _getAnimatedShadow(final Widget? shadow, final bool reachedEdge) =>
-      shadow == null
-          ? null
-          : AnimatedOpacity(
-              opacity: reachedEdge ? 0.0 : 1.0,
-              duration: widget.duration,
-              curve: reachedEdge ? widget.fadeOutCurve : widget.fadeInCurve,
-              child: shadow,
-            );
-
-  Widget? _getNoninteractive(final Widget? shadow) => shadow == null
+  Widget? _getAnimatedShadow(Widget? shadow, bool reachedEdge) => shadow == null
       ? null
-      : IgnorePointer(
-          ignoring: true,
+      : AnimatedOpacity(
+          opacity: reachedEdge ? 0.0 : 1.0,
+          duration: widget.duration,
+          curve: reachedEdge ? widget.fadeOutCurve : widget.fadeInCurve,
           child: shadow,
         );
 
-  Widget? _getPositioned(final Widget? shadow, final bool start) {
+  Widget? _getNoninteractive(Widget? shadow) =>
+      shadow == null ? null : IgnorePointer(ignoring: true, child: shadow);
+
+  Widget? _getPositioned(Widget? shadow, bool start) {
     if (shadow == null) return null;
     switch (_axis) {
       case null:
@@ -180,11 +175,12 @@ class _ScrollShadowState extends State<ScrollShadow> {
     }
   }
 
-  bool _handleNewMetrics(final ScrollMetrics metrics) {
+  bool _handleNewMetrics(ScrollMetrics metrics) {
     if (_axis != metrics.axis) {
       setState(() => _axis = metrics.axis);
     }
-    final isReverse = metrics.axisDirection == AxisDirection.left ||
+    final isReverse =
+        metrics.axisDirection == AxisDirection.left ||
         metrics.axisDirection == AxisDirection.up;
     reachedStart = isReverse
         ? metrics.pixels >= metrics.maxScrollExtent
