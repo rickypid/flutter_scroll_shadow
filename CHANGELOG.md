@@ -1,5 +1,12 @@
 # Flutter Scroll Shadow
 
+## [1.3.0] - 2026-11-29
+#### [@rickypid](https://github.com/rickypid)
+- Migrated from `package:flutter/material.dart` (deprecated since Flutter 3.47) to `package:material_ui`
+- Raised minimum SDK to Dart 3.13 / Flutter 3.47
+- Updated dependencies (`flutter_lints` ^6.0.0)
+- Added "Powered by InsideApp" footer to the README
+
 ## [1.2.6] - 2024-01-14
 #### [@rickypid](https://github.com/rickypid)
 - Replaced `withOpacity` with `withAlpha`
