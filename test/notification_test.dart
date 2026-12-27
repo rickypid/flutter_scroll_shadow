@@ -65,7 +65,10 @@ class _MetricsNotificationWidget extends StatelessWidget {
         ? AxisDirection.right
         : AxisDirection.down;
     final metrics = _TestMetrics(direction);
-    ScrollMetricsNotification(metrics: metrics, context: context).dispatch(context);
+    ScrollMetricsNotification(
+      metrics: metrics,
+      context: context,
+    ).dispatch(context);
   }
 }
 
@@ -164,7 +167,10 @@ void main() {
                       scrollDirection: Axis.horizontal,
                       itemCount: 20,
                       itemBuilder: (context, index) =>
-                          SizedBox(width: 100, child: Text('Horizontal $index')),
+                          SizedBox(
+                            width: 100,
+                            child: Text('Horizontal $index'),
+                          ),
                     ),
                   ),
                   for (var i = 0; i < 20; i++)
