@@ -15,6 +15,7 @@ class ScrollShadow extends StatefulWidget {
     this.fadeInCurve = Curves.easeIn,
     this.fadeOutCurve = Curves.easeOut,
     this.ignoreInteraction = true,
+    this.notificationPredicate = defaultScrollNotificationPredicate,
   });
 
   /// [color] determines rendered color of shadows.
@@ -53,6 +54,12 @@ class ScrollShadow extends StatefulWidget {
   ///
   /// Default: `true`
   final bool ignoreInteraction;
+
+  /// A check that determines whether a [ScrollNotification] should be handled.
+  ///
+  /// Defaults to [defaultScrollNotificationPredicate], which only accepts
+  /// notifications from the directly nested scrollable.
+  final ScrollNotificationPredicate notificationPredicate;
 
   @override
   State<ScrollShadow> createState() => _ScrollShadowState();
@@ -117,11 +124,19 @@ class _ScrollShadowState extends State<ScrollShadow> {
     return Stack(
       children: [
         NotificationListener<ScrollMetricsNotification>(
-          onNotification: (notification) =>
-              _handleNewMetrics(notification.metrics),
+          onNotification: (notification) {
+            if (widget.notificationPredicate(notification.asScrollUpdate())) {
+              _handleNewMetrics(notification.metrics);
+            }
+            return false;
+          },
           child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) =>
-                _handleNewMetrics(notification.metrics),
+            onNotification: (notification) {
+              if (widget.notificationPredicate(notification)) {
+                _handleNewMetrics(notification.metrics);
+              }
+              return false;
+            },
             child: widget.child,
           ),
         ),
@@ -175,7 +190,7 @@ class _ScrollShadowState extends State<ScrollShadow> {
     }
   }
 
-  bool _handleNewMetrics(ScrollMetrics metrics) {
+  void _handleNewMetrics(ScrollMetrics metrics) {
     if (_axis != metrics.axis) {
       setState(() => _axis = metrics.axis);
     }
@@ -189,8 +204,6 @@ class _ScrollShadowState extends State<ScrollShadow> {
         ? metrics.pixels <= metrics.minScrollExtent
         : metrics.pixels >= metrics.maxScrollExtent;
     _animate = true;
-    // Consume the notification to prevent possible ScrollShadow ancestor to interpret them a second timme
-    return true;
   }
 
   Axis? _axis;

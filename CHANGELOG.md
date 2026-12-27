@@ -1,5 +1,8 @@
 # Flutter Scroll Shadow
 
+## [Unreleased]
+- Fixed scroll notifications being consumed by `ScrollShadow`. Notifications from scrollables not directly inside now no longer change the shadow; use `notificationPredicate` to customize which scroll notifications are handled.
+
 ## [1.3.0] - 2026-11-29
 #### [@rickypid](https://github.com/rickypid)
 - Migrated from `package:flutter/material.dart` (deprecated since Flutter 3.47) to `package:material_ui`
