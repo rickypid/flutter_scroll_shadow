@@ -1,5 +1,30 @@
 # Flutter Scroll Shadow
 
+## [1.4.0] - 2026-12-28
+#### [@coruscant187](https://github.com/coruscant187)
+- Added `notificationPredicate` to customize which scroll notifications update the shadow
+- Fixed scroll notifications being consumed by `ScrollShadow`, which prevented an outer `Scrollbar` from working
+- Fixed nested scrollables changing the shadow: by default only the directly nested scrollable is considered - (#19)
+
+## [1.3.0] - 2026-11-29
+#### [@rickypid](https://github.com/rickypid)
+- Migrated from `package:flutter/material.dart` (deprecated since Flutter 3.47) to `package:material_ui`
+- Raised minimum SDK to Dart 3.13 / Flutter 3.47
+- Updated dependencies (`flutter_lints` ^6.0.0)
+- Added "Powered by InsideApp" footer to the README
+
+## [1.2.6] - 2024-01-14
+#### [@rickypid](https://github.com/rickypid)
+- Replaced `withOpacity` with `withAlpha`
+
+## [1.2.5] - 2024-01-14
+#### [@rickypid](https://github.com/rickypid)
+- Fixed shadow display bug with Scroll reverse to true - (#16)
+
+## [1.2.4] - 2024-01-08
+#### [@pixelshot91](https://github.com/pixelshot91)
+- Enable to nest mulitple ScrollShadow without the inner one interfering with the outer one
+
 ## [1.2.3] - 2023-09-04
 #### [@RichiB20](https://github.com/RichiB20)/[@rickypid](https://github.com/rickypid)
 - Format code, add GitHub Actions

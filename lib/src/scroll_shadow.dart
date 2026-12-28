@@ -1,9 +1,7 @@
 /// [ScrollShadow] class
-library flutter_scroll_shadow;
+library;
 
-import 'dart:async';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps a scrollable child in `ScrollShadow`s.
 class ScrollShadow extends StatefulWidget {
@@ -17,6 +15,7 @@ class ScrollShadow extends StatefulWidget {
     this.fadeInCurve = Curves.easeIn,
     this.fadeOutCurve = Curves.easeOut,
     this.ignoreInteraction = true,
+    this.notificationPredicate = defaultScrollNotificationPredicate,
   });
 
   /// [color] determines rendered color of shadows.
@@ -56,31 +55,40 @@ class ScrollShadow extends StatefulWidget {
   /// Default: `true`
   final bool ignoreInteraction;
 
+  /// A check that determines whether a [ScrollNotification] should be handled.
+  ///
+  /// Defaults to [defaultScrollNotificationPredicate], which only accepts
+  /// notifications from the directly nested scrollable.
+  ///
+  /// Notifications already handled by a nested [ScrollShadow] are never passed
+  /// to this predicate.
+  final ScrollNotificationPredicate notificationPredicate;
+
   @override
   State<ScrollShadow> createState() => _ScrollShadowState();
 }
 
 class _ScrollShadowState extends State<ScrollShadow> {
+  /// Notifications already handled by a [ScrollShadow], so that its ancestors
+  /// ignore them while the notifications keep bubbling up.
+  static final _handledNotifications = Expando<bool>();
+
   bool get reachedStart => _reachedStart;
 
-  set reachedStart(final bool value) {
+  set reachedStart(bool value) {
     if (_reachedStart == value) return;
-    scheduleMicrotask(() {
-      setState(() => _reachedStart = value);
-    });
+    setState(() => _reachedStart = value);
   }
 
   bool get reachedEnd => _reachedEnd;
 
-  set reachedEnd(final bool value) {
+  set reachedEnd(bool value) {
     if (_reachedEnd == value) return;
-    scheduleMicrotask(() {
-      setState(() => _reachedEnd = value);
-    });
+    setState(() => _reachedEnd = value);
   }
 
   @override
-  Widget build(final BuildContext context) {
+  Widget build(BuildContext context) {
     LinearGradient? startGradient, endGradient;
     switch (_axis) {
       case null:
@@ -89,23 +97,23 @@ class _ScrollShadowState extends State<ScrollShadow> {
         startGradient = LinearGradient(
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
-          colors: [widget.color.withOpacity(0.0), widget.color],
+          colors: [widget.color.withAlpha(0), widget.color],
         );
         endGradient = LinearGradient(
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
-          colors: [widget.color, widget.color.withOpacity(0.0)],
+          colors: [widget.color, widget.color.withAlpha(0)],
         );
       case Axis.vertical:
         startGradient = LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: [widget.color.withOpacity(0.0), widget.color],
+          colors: [widget.color.withAlpha(0), widget.color],
         );
         endGradient = LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: [widget.color, widget.color.withOpacity(0.0)],
+          colors: [widget.color, widget.color.withAlpha(0)],
         );
     }
     var startShadow = _getShadow(startGradient);
@@ -120,53 +128,44 @@ class _ScrollShadowState extends State<ScrollShadow> {
     }
     startShadow = _getPositioned(startShadow, true);
     endShadow = _getPositioned(endShadow, false);
-    return Stack(children: [
-      NotificationListener<ScrollMetricsNotification>(
-        onNotification: (notification) {
-          return _handleNewMetrics(notification.metrics);
-        },
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            return _handleNewMetrics(notification.metrics);
-          },
-          child: widget.child,
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (notification) =>
+              _handleNotification(notification, notification.asScrollUpdate()),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) =>
+                _handleNotification(notification, notification),
+            child: widget.child,
+          ),
         ),
-      ),
-      if (startShadow != null) startShadow,
-      if (endShadow != null) endShadow,
-    ]);
+        ?startShadow,
+        ?endShadow,
+      ],
+    );
   }
 
-  Widget? _getShadow(final LinearGradient? gradient) {
-    return gradient == null
-        ? null
-        : Container(
-            width: widget.size,
-            height: widget.size,
-            decoration: BoxDecoration(gradient: gradient));
-  }
+  Widget? _getShadow(LinearGradient? gradient) => gradient == null
+      ? null
+      : Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(gradient: gradient),
+        );
 
-  Widget? _getAnimatedShadow(final Widget? shadow, final bool reachedEdge) {
-    return shadow == null
-        ? null
-        : AnimatedOpacity(
-            opacity: reachedEdge ? 0.0 : 1.0,
-            duration: widget.duration,
-            curve: reachedEdge ? widget.fadeOutCurve : widget.fadeInCurve,
-            child: shadow,
-          );
-  }
+  Widget? _getAnimatedShadow(Widget? shadow, bool reachedEdge) => shadow == null
+      ? null
+      : AnimatedOpacity(
+          opacity: reachedEdge ? 0.0 : 1.0,
+          duration: widget.duration,
+          curve: reachedEdge ? widget.fadeOutCurve : widget.fadeInCurve,
+          child: shadow,
+        );
 
-  Widget? _getNoninteractive(final Widget? shadow) {
-    return shadow == null
-        ? null
-        : IgnorePointer(
-            ignoring: true,
-            child: shadow,
-          );
-  }
+  Widget? _getNoninteractive(Widget? shadow) =>
+      shadow == null ? null : IgnorePointer(ignoring: true, child: shadow);
 
-  Widget? _getPositioned(final Widget? shadow, final bool start) {
+  Widget? _getPositioned(Widget? shadow, bool start) {
     if (shadow == null) return null;
     switch (_axis) {
       case null:
@@ -190,16 +189,38 @@ class _ScrollShadowState extends State<ScrollShadow> {
     }
   }
 
-  bool _handleNewMetrics(final ScrollMetrics metrics) {
-    if (_axis != metrics.axis) {
-      scheduleMicrotask(() {
-        setState(() => _axis = metrics.axis);
-      });
+  /// Updates the shadow if [source] is accepted by the predicate and was not
+  /// already handled by a nested [ScrollShadow].
+  ///
+  /// [scrollNotification] is [source] in the form the predicate expects.
+  /// Always returns `false`, so that the notification reaches the ancestors
+  /// (e.g. a [Scrollbar]).
+  bool _handleNotification(
+    Notification source,
+    ScrollNotification scrollNotification,
+  ) {
+    if (_handledNotifications[source] != true &&
+        widget.notificationPredicate(scrollNotification)) {
+      _handledNotifications[source] = true;
+      _handleNewMetrics(scrollNotification.metrics);
     }
-    reachedStart = metrics.pixels <= metrics.minScrollExtent;
-    reachedEnd = metrics.pixels >= metrics.maxScrollExtent;
-    _animate = true;
     return false;
+  }
+
+  void _handleNewMetrics(ScrollMetrics metrics) {
+    if (_axis != metrics.axis) {
+      setState(() => _axis = metrics.axis);
+    }
+    final isReverse =
+        metrics.axisDirection == AxisDirection.left ||
+        metrics.axisDirection == AxisDirection.up;
+    reachedStart = isReverse
+        ? metrics.pixels >= metrics.maxScrollExtent
+        : metrics.pixels <= metrics.minScrollExtent;
+    reachedEnd = isReverse
+        ? metrics.pixels <= metrics.minScrollExtent
+        : metrics.pixels >= metrics.maxScrollExtent;
+    _animate = true;
   }
 
   Axis? _axis;
