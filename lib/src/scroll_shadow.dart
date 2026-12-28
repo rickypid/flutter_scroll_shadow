@@ -1,6 +1,7 @@
 /// [ScrollShadow] class
 library;
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Wraps a scrollable child in `ScrollShadow`s.
@@ -202,9 +203,23 @@ class _ScrollShadowState extends State<ScrollShadow> {
     if (_handledNotifications[source] != true &&
         widget.notificationPredicate(scrollNotification)) {
       _handledNotifications[source] = true;
-      _handleNewMetrics(scrollNotification.metrics);
+      _scheduleNewMetrics(scrollNotification.metrics);
     }
     return false;
+  }
+
+  /// Handles [metrics] immediately or, if the notification was dispatched while
+  /// the frame is being built or laid out (when `setState` is not allowed), at
+  /// the end of the frame.
+  void _scheduleNewMetrics(ScrollMetrics metrics) {
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _handleNewMetrics(metrics);
+      return;
+    }
+    binding.addPostFrameCallback((_) {
+      if (mounted) _handleNewMetrics(metrics);
+    });
   }
 
   void _handleNewMetrics(ScrollMetrics metrics) {
