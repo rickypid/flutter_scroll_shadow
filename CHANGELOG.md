@@ -1,5 +1,9 @@
 # Flutter Scroll Shadow
 
+## [1.4.1] - 2026-12-28
+#### [@PatrickWulfe](https://github.com/PatrickWulfe)
+- Fixed `setState() or markNeedsBuild() called during build` error when a scroll notification is dispatched while the frame is being built - (#14)
+
 ## [1.4.0] - 2026-12-28
 #### [@coruscant187](https://github.com/coruscant187)
 - Added `notificationPredicate` to customize which scroll notifications update the shadow
