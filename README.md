@@ -8,6 +8,7 @@
 
 [![Package Issue](https://img.shields.io/github/issues/rickypid/flutter_scroll_shadow)](https://github.com/rickypid/flutter_scroll_shadow/issues)
 ![Package License](https://img.shields.io/github/license/rickypid/flutter_scroll_shadow)
+[![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/insideappsrl)
 
 `ScrollShadow` is a widget for Flutter that adds shadows to a scrollable child.
 

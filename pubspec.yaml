@@ -6,6 +6,8 @@ repository: https://github.com/rickypid/flutter_scroll_shadow
 issue_tracker: https://github.com/rickypid/flutter_scroll_shadow/issues
 homepage: https://github.com/rickypid/flutter_scroll_shadow
 documentation: https://github.com/rickypid/flutter_scroll_shadow#readme
+funding:
+  - https://ko-fi.com/insideappsrl
 
 environment:
   sdk: ^3.13.0
