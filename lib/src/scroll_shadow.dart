@@ -15,6 +15,7 @@ class ScrollShadow extends StatefulWidget {
     this.fadeInCurve = Curves.easeIn,
     this.fadeOutCurve = Curves.easeOut,
     this.ignoreInteraction = true,
+    this.notificationPredicate = defaultScrollNotificationPredicate,
   });
 
   /// [color] determines rendered color of shadows.
@@ -54,11 +55,24 @@ class ScrollShadow extends StatefulWidget {
   /// Default: `true`
   final bool ignoreInteraction;
 
+  /// A check that determines whether a [ScrollNotification] should be handled.
+  ///
+  /// Defaults to [defaultScrollNotificationPredicate], which only accepts
+  /// notifications from the directly nested scrollable.
+  ///
+  /// Notifications already handled by a nested [ScrollShadow] are never passed
+  /// to this predicate.
+  final ScrollNotificationPredicate notificationPredicate;
+
   @override
   State<ScrollShadow> createState() => _ScrollShadowState();
 }
 
 class _ScrollShadowState extends State<ScrollShadow> {
+  /// Notifications already handled by a [ScrollShadow], so that its ancestors
+  /// ignore them while the notifications keep bubbling up.
+  static final _handledNotifications = Expando<bool>();
+
   bool get reachedStart => _reachedStart;
 
   set reachedStart(bool value) {
@@ -118,10 +132,10 @@ class _ScrollShadowState extends State<ScrollShadow> {
       children: [
         NotificationListener<ScrollMetricsNotification>(
           onNotification: (notification) =>
-              _handleNewMetrics(notification.metrics),
+              _handleNotification(notification, notification.asScrollUpdate()),
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) =>
-                _handleNewMetrics(notification.metrics),
+                _handleNotification(notification, notification),
             child: widget.child,
           ),
         ),
@@ -175,7 +189,25 @@ class _ScrollShadowState extends State<ScrollShadow> {
     }
   }
 
-  bool _handleNewMetrics(ScrollMetrics metrics) {
+  /// Updates the shadow if [source] is accepted by the predicate and was not
+  /// already handled by a nested [ScrollShadow].
+  ///
+  /// [scrollNotification] is [source] in the form the predicate expects.
+  /// Always returns `false`, so that the notification reaches the ancestors
+  /// (e.g. a [Scrollbar]).
+  bool _handleNotification(
+    Notification source,
+    ScrollNotification scrollNotification,
+  ) {
+    if (_handledNotifications[source] != true &&
+        widget.notificationPredicate(scrollNotification)) {
+      _handledNotifications[source] = true;
+      _handleNewMetrics(scrollNotification.metrics);
+    }
+    return false;
+  }
+
+  void _handleNewMetrics(ScrollMetrics metrics) {
     if (_axis != metrics.axis) {
       setState(() => _axis = metrics.axis);
     }
@@ -189,8 +221,6 @@ class _ScrollShadowState extends State<ScrollShadow> {
         ? metrics.pixels <= metrics.minScrollExtent
         : metrics.pixels >= metrics.maxScrollExtent;
     _animate = true;
-    // Consume the notification to prevent possible ScrollShadow ancestor to interpret them a second timme
-    return true;
   }
 
   Axis? _axis;

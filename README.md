@@ -55,6 +55,7 @@ ScrollShadow(
 * `fadeInCurve`: The animation [Curve] to use for shadow appearance; default: `Curves.easeIn`
 * `fadeOutCurve`: The animation [Curve] to use for shadow disappearance; default: `Curves.easeOut`
 * `ignoreInteraction`: Determines if shadow is wrapped inside a [IgnorePointer] widget, so that all touch events with the shadow will be ignored; default: `true`
+* `notificationPredicate`: Determines which scroll notifications update the shadow; default: `defaultScrollNotificationPredicate` (directly nested scrollable only)
 
 &nbsp;
 
