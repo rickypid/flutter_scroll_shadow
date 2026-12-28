@@ -59,6 +59,9 @@ class ScrollShadow extends StatefulWidget {
   ///
   /// Defaults to [defaultScrollNotificationPredicate], which only accepts
   /// notifications from the directly nested scrollable.
+  ///
+  /// Notifications already handled by a nested [ScrollShadow] are never passed
+  /// to this predicate.
   final ScrollNotificationPredicate notificationPredicate;
 
   @override
@@ -66,6 +69,10 @@ class ScrollShadow extends StatefulWidget {
 }
 
 class _ScrollShadowState extends State<ScrollShadow> {
+  /// Notifications already handled by a [ScrollShadow], so that its ancestors
+  /// ignore them while the notifications keep bubbling up.
+  static final _handledNotifications = Expando<bool>();
+
   bool get reachedStart => _reachedStart;
 
   set reachedStart(bool value) {
@@ -124,19 +131,11 @@ class _ScrollShadowState extends State<ScrollShadow> {
     return Stack(
       children: [
         NotificationListener<ScrollMetricsNotification>(
-          onNotification: (notification) {
-            if (widget.notificationPredicate(notification.asScrollUpdate())) {
-              _handleNewMetrics(notification.metrics);
-            }
-            return false;
-          },
+          onNotification: (notification) =>
+              _handleNotification(notification, notification.asScrollUpdate()),
           child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (widget.notificationPredicate(notification)) {
-                _handleNewMetrics(notification.metrics);
-              }
-              return false;
-            },
+            onNotification: (notification) =>
+                _handleNotification(notification, notification),
             child: widget.child,
           ),
         ),
@@ -188,6 +187,24 @@ class _ScrollShadowState extends State<ScrollShadow> {
           child: shadow,
         );
     }
+  }
+
+  /// Updates the shadow if [source] is accepted by the predicate and was not
+  /// already handled by a nested [ScrollShadow].
+  ///
+  /// [scrollNotification] is [source] in the form the predicate expects.
+  /// Always returns `false`, so that the notification reaches the ancestors
+  /// (e.g. a [Scrollbar]).
+  bool _handleNotification(
+    Notification source,
+    ScrollNotification scrollNotification,
+  ) {
+    if (_handledNotifications[source] != true &&
+        widget.notificationPredicate(scrollNotification)) {
+      _handledNotifications[source] = true;
+      _handleNewMetrics(scrollNotification.metrics);
+    }
+    return false;
   }
 
   void _handleNewMetrics(ScrollMetrics metrics) {

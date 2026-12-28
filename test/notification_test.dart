@@ -2,197 +2,169 @@ import 'package:flutter_scroll_shadow/flutter_scroll_shadow.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _TestMetrics with ScrollMetrics {
-  _TestMetrics(this.axisDirection);
+const _outerColor = Colors.pink;
+const _innerColor = Colors.green;
 
-  @override
-  final AxisDirection axisDirection;
+Widget _app(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-  @override
-  double get minScrollExtent => 0;
+Widget _horizontalList() => SizedBox(
+  height: 100,
+  child: ListView.builder(
+    scrollDirection: Axis.horizontal,
+    itemCount: 20,
+    itemBuilder: (context, index) =>
+        SizedBox(width: 100, child: Text('Horizontal $index')),
+  ),
+);
 
-  @override
-  double get maxScrollExtent => 100;
+Widget _verticalList({ScrollController? controller}) => ListView.builder(
+  controller: controller,
+  itemCount: 100,
+  itemBuilder: (context, index) =>
+      SizedBox(height: 50, child: Text('Vertical $index')),
+);
 
-  @override
-  double get pixels => 50;
+/// The axes of the shadows currently drawn with [color].
+Set<Axis> _shadowAxes(WidgetTester tester, Color color) => {
+  for (final container in tester.widgetList<Container>(find.byType(Container)))
+    if (container.decoration
+        case BoxDecoration(
+          gradient: LinearGradient(:final begin, :final colors),
+        )
+        when colors.contains(color))
+      begin == Alignment.centerRight ? Axis.horizontal : Axis.vertical,
+};
 
-  @override
-  double get viewportDimension => 200;
-
-  @override
-  double get devicePixelRatio => 1;
-
-  @override
-  bool get hasContentDimensions => true;
-
-  @override
-  bool get hasPixels => true;
-
-  @override
-  bool get hasViewportDimension => true;
-}
-
-class _MetricsNotificationWidget extends StatelessWidget {
-  const _MetricsNotificationWidget({
-    required this.notificationPredicate,
-  });
-
-  final ScrollNotificationPredicate notificationPredicate;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      ElevatedButton(
-        onPressed: () => _dispatch(context, Axis.horizontal),
-        child: const Text('Horizontal'),
-      ),
-      ElevatedButton(
-        onPressed: () => _dispatch(context, Axis.vertical),
-        child: const Text('Vertical'),
-      ),
-      Expanded(
-        child: ScrollShadow(
-          notificationPredicate: notificationPredicate,
-          child: const SizedBox.expand(),
-        ),
-      ),
-    ],
-  );
-
-  void _dispatch(BuildContext context, Axis axis) {
-    final direction = axis == Axis.horizontal
-        ? AxisDirection.right
-        : AxisDirection.down;
-    final metrics = _TestMetrics(direction);
-    ScrollMetricsNotification(
-      metrics: metrics,
-      context: context,
-    ).dispatch(context);
-  }
-}
-
-bool _hasShadowGradient(WidgetTester tester, Axis axis) {
-  final begin = axis == Axis.horizontal
-      ? Alignment.centerRight
-      : Alignment.bottomCenter;
-  final match = find.byWidgetPredicate((widget) {
-    if (widget is! Container) return false;
-    if (widget.decoration is! BoxDecoration) return false;
-    final gradient = (widget.decoration as BoxDecoration).gradient;
-    return gradient is LinearGradient && gradient.begin == begin;
-  });
-  return match.evaluate().isNotEmpty;
+Future<void> _scrollHorizontally(WidgetTester tester) async {
+  await tester.drag(find.text('Horizontal 1'), const Offset(-300, 0));
+  await tester.pumpAndSettle();
+  // Guarantee that the horizontal list has really been scrolled
+  expect(find.text('Horizontal 0').hitTestable(), findsNothing);
 }
 
 void main() {
-  testWidgets(
-    'Scrollbar around ScrollShadow drags the scrollable',
-    (tester) async {
-      final controller = ScrollController();
+  testWidgets('Scrollbar around ScrollShadow drags the scrollable', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        ScrollConfiguration(
+          behavior: const ScrollBehavior().copyWith(scrollbars: false),
+          child: Scrollbar(
+            controller: controller,
+            thumbVisibility: true,
+            // Not the default on Android, the default platform of the tests
+            interactive: true,
+            child: ScrollShadow(child: _verticalList(controller: controller)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+
+    final scrollbar = tester.getRect(find.byType(Scrollbar));
+    await tester.dragFrom(
+      scrollbar.topRight + const Offset(-3, 10),
+      const Offset(0, 300),
+    );
+    await tester.pumpAndSettle();
+
+    // Dragging the list itself downward would have left it at the top
+    expect(controller.offset, greaterThan(0));
+  });
+
+  testWidgets('Nested plain scrollable does not change the outer shadow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        ScrollShadow(
+          color: _outerColor,
+          child: ListView(
+            children: [
+              _horizontalList(),
+              for (var i = 0; i < 20; i++)
+                SizedBox(height: 100, child: Text('Vertical $i')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_shadowAxes(tester, _outerColor), {Axis.vertical});
+
+    await _scrollHorizontally(tester);
+    expect(_shadowAxes(tester, _outerColor), {Axis.vertical});
+  });
+
+  testWidgets('Nested ScrollShadow does not change the outer shadow', (
+    tester,
+  ) async {
+    // No scrollable between the two ScrollShadow: both see depth 0
+    await tester.pumpWidget(
+      _app(
+        ScrollShadow(
+          color: _outerColor,
+          child: Column(
+            children: [
+              ScrollShadow(color: _innerColor, child: _horizontalList()),
+              Expanded(child: _verticalList()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _scrollHorizontally(tester);
+
+    expect(_shadowAxes(tester, _outerColor), {Axis.vertical});
+    expect(_shadowAxes(tester, _innerColor), {Axis.horizontal});
+  });
+
+  for (final axis in Axis.values) {
+    testWidgets('notificationPredicate selecting the ${axis.name} axis', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ScrollConfiguration(
-              behavior: const ScrollBehavior().copyWith(scrollbars: false),
-              child: Scrollbar(
-                controller: controller,
-                thumbVisibility: true,
-                child: ScrollShadow(
-                  child: ListView.builder(
-                    controller: controller,
-                    itemCount: 100,
-                    itemBuilder: (context, index) => SizedBox(
-                      height: 50,
-                      child: Text('Item $index'),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        _app(
+          ScrollShadow(
+            color: _outerColor,
+            notificationPredicate: (notification) =>
+                notification.metrics.axis == axis,
+            child: _horizontalList(),
           ),
         ),
       );
-
       await tester.pumpAndSettle();
-      expect(controller.offset, 0);
+      await _scrollHorizontally(tester);
 
-      final scrollbarRect = tester.getRect(find.byType(Scrollbar));
-      await tester.dragFrom(
-        Offset(scrollbarRect.right - 10, scrollbarRect.top + 20),
-        Offset(0, scrollbarRect.height * 0.7),
+      expect(
+        _shadowAxes(tester, _outerColor),
+        axis == Axis.horizontal ? {Axis.horizontal} : isEmpty,
       );
-      await tester.pumpAndSettle();
+    });
+  }
 
-      expect(controller.offset, greaterThan(0));
-    },
-  );
-
-  testWidgets(
-    'notificationPredicate only handles the selected axis',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: _MetricsNotificationWidget(
-              notificationPredicate: (notification) =>
-                  notification.metrics.axis == Axis.vertical,
-            ),
+  testWidgets('Notification rejected by the inner ScrollShadow reaches the '
+      'outer one', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        ScrollShadow(
+          color: _outerColor,
+          child: ScrollShadow(
+            color: _innerColor,
+            notificationPredicate: (notification) => false,
+            child: _verticalList(),
           ),
         ),
-      );
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Horizontal'));
-      await tester.pump();
-      expect(_hasShadowGradient(tester, Axis.horizontal), isFalse);
-
-      await tester.tap(find.text('Vertical'));
-      await tester.pump();
-      expect(_hasShadowGradient(tester, Axis.vertical), isTrue);
-    },
-  );
-
-  testWidgets(
-    'plain nested scrollable does not change outer shadow',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ScrollShadow(
-              child: ListView(
-                children: [
-                  SizedBox(
-                    height: 100,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 20,
-                      itemBuilder: (context, index) =>
-                          SizedBox(
-                            width: 100,
-                            child: Text('Horizontal $index'),
-                          ),
-                    ),
-                  ),
-                  for (var i = 0; i < 20; i++)
-                    SizedBox(height: 100, child: Text('Vertical $i')),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-      expect(_hasShadowGradient(tester, Axis.vertical), isTrue);
-      await tester.fling(
-        find.text('Horizontal 0'),
-        const Offset(-300, 0),
-        500,
-      );
-      await tester.pumpAndSettle();
-
-      expect(_hasShadowGradient(tester, Axis.vertical), isTrue);
-      expect(find.text('Horizontal 0').hitTestable(), findsOneWidget);
-    },
-  );
+    expect(_shadowAxes(tester, _outerColor), {Axis.vertical});
+    expect(_shadowAxes(tester, _innerColor), isEmpty);
+  });
 }
